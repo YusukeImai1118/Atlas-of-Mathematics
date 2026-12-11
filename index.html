@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>数学の地図 — Atlas of Mathematics</title>
+  <meta name="description" content="764の数学的定義（第1〜13階層）と1,622の定理・未解決予想、16分野の応用をインタラクティブに探索できる数学の地図。" />
+  <meta name="theme-color" content="#070c1a" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="数学の地図 — Atlas of Mathematics" />
+  <meta property="og:description" content="定義の階層 × 定理の接続 × 物理・科学・工学への応用。764の定義と1,622の定理・未解決予想をブラウザで探索できるインタラクティブ地図。" />
+  <meta property="og:site_name" content="Atlas of Mathematics" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="数学の地図 — Atlas of Mathematics" />
+  <meta name="twitter:description" content="定義の階層 × 定理の接続 × 物理・科学・工学への応用。764の定義と1,622の定理・未解決予想をブラウザで探索できるインタラクティブ地図。" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Optional KaTeX for crisp LaTeX formulas when online (graceful built-in fallback when offline) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">✦</div>
+        <div>
+          <h1 class="brand-title" id="ui-brand-title">Atlas of Mathematics</h1>
+          <p class="brand-subtitle" id="ui-brand-subtitle">Definition Hierarchy × Theorem Connections</p>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          id="global-search"
+          type="search"
+          placeholder="Search definitions, theorems, or applications (量子力学, MRI, #100, Euler)..."
+          autocomplete="off"
+        />
+        <div id="search-results" class="search-dropdown hidden" role="listbox"></div>
+      </div>
+
+      <div class="toolbar-actions">
+        <!-- Language Selection Tabs (日本語 / EN) -->
+        <div class="lang-tabs" role="tablist" aria-label="Language Switcher">
+          <button class="lang-tab active" data-lang="ja" role="tab">日本語</button>
+          <button class="lang-tab" data-lang="en" role="tab">EN</button>
+        </div>
+
+        <button id="btn-random" class="btn btn-random" title="Discover a random theorem (within current filter)">
+          🎲 ランダム定理
+        </button>
+        <button id="btn-reset" class="btn btn-ghost" title="Reset map back to the 8 root domains">
+          ↺ Reset View
+        </button>
+        <button id="btn-expand-step" class="btn btn-ghost" title="Unfold one deeper layer across visible branches">
+          ＋ Unfold +1
+        </button>
+        <button id="btn-fit" class="btn btn-ghost" title="Fit visible map into screen">
+          ⊡ Fit
+        </button>
+        <label class="toggle-pill" title="Show theorems whenever 2+ connected definitions are unfolded">
+          <input type="checkbox" id="chk-auto-bridges" checked />
+          <span id="ui-auto-bridges">Auto Theorems</span>
+        </label>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN 3-PANE WORKSPACE ==================== -->
+    <div class="workspace" id="workspace-root">
+      <!-- Mobile Sheet Dimmer Backdrop (hidden on desktop) -->
+      <div class="mobile-only mobile-sheet-backdrop hidden" id="mobile-sheet-backdrop"></div>
+
+      <!-- LEFT NAVIGATOR DRAWER -->
+      <aside class="left-panel" id="left-panel">
+        <div class="mobile-only mobile-sheet-header" id="mobile-left-sheet-header">
+          <div class="mobile-sheet-grip" aria-hidden="true"></div>
+          <div class="mobile-sheet-header-row">
+            <span class="mobile-sheet-title" id="ui-mobile-catalog-title">定理・応用・領域一覧</span>
+            <button class="mobile-sheet-close" id="btn-close-left-sheet" type="button">✕ 閉じる</button>
+          </div>
+        </div>
+        <div class="tabs tabs-4" role="tablist">
+          <button class="tab active" data-tab="theorems" id="tab-btn-theorems" role="tab">★ 定理</button>
+          <button class="tab" data-tab="apps" id="tab-btn-apps" role="tab">🌍 応用</button>
+          <button class="tab" data-tab="continents" id="tab-btn-continents" role="tab">◎ 領域</button>
+          <button class="tab" data-tab="axioms" id="tab-btn-axioms" role="tab">⊢ 公理</button>
+        </div>
+
+        <!-- TAB 1: THEOREMS & FRONTIERS -->
+        <section class="tab-pane active" id="pane-theorems">
+          <div class="pane-intro" id="ui-pane-theorems-intro"></div>
+          <div class="section-filter-wrap">
+            <select id="section-filter" class="section-select" aria-label="Filter by mathematical discipline"></select>
+            <div class="sidebar-search-row">
+              <input
+                id="sidebar-filter-input"
+                type="search"
+                class="sidebar-filter-input"
+                placeholder="一覧をキーワード絞り込み..."
+                autocomplete="off"
+              />
+              <button id="btn-sidebar-random" class="btn btn-random-mini" title="Pick a random theorem from filtered results">
+                🎲
+              </button>
+            </div>
+          </div>
+          <div class="filter-pills" id="tier-filters"></div>
+          <div class="card-list" id="theorem-list"></div>
+        </section>
+
+        <!-- TAB 2: APPLICATIONS ACROSS PHYSICS, SCIENCE & TECH -->
+        <section class="tab-pane" id="pane-apps">
+          <div class="pane-intro" id="ui-pane-apps-intro"></div>
+          <div class="card-list" id="apps-list"></div>
+        </section>
+
+        <!-- TAB 3: CONTINENTS -->
+        <section class="tab-pane" id="pane-continents">
+          <div class="pane-intro" id="ui-pane-continents-intro"></div>
+          <div class="card-list" id="continent-list"></div>
+        </section>
+
+        <!-- TAB 4: AXIOMATIC SWITCHES -->
+        <section class="tab-pane" id="pane-axioms">
+          <div class="pane-intro" id="ui-pane-axioms-intro"></div>
+          <div class="card-list" id="axiom-list"></div>
+        </section>
+      </aside>
+
+      <!-- CENTER CONSTELLATION CANVAS -->
+      <main class="canvas-stage" id="map-viewport">
+        <!-- Active Spotlight / Axiom / Application Lens Banner -->
+        <div id="active-mode-banner" class="mode-banner hidden">
+          <span id="mode-banner-text"></span>
+          <button id="btn-banner-random" class="btn-banner-random hidden" title="Pick another random theorem">🎲 Next</button>
+          <button id="btn-clear-mode" class="btn-banner-close">✕</button>
+        </div>
+
+        <!-- Interactive SVG World -->
+        <svg id="svg-canvas" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <filter id="glow-gold" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-soft" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <radialGradient id="core-nebula" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(99, 102, 241, 0.16)" />
+              <stop offset="55%" stop-color="rgba(14, 165, 233, 0.05)" />
+              <stop offset="100%" stop-color="rgba(2, 6, 23, 0)" />
+            </radialGradient>
+          </defs>
+
+          <g id="world-root">
+            <circle cx="0" cy="0" r="1680" fill="url(#core-nebula)" pointer-events="none" />
+            <g id="layer-rings"></g>
+            <g id="layer-bundled-gravity"></g>
+            <g id="layer-vertical-edges"></g>
+            <g id="layer-horizontal-bridges"></g>
+            <g id="layer-nodes"></g>
+            <g id="layer-theorem-hubs"></g>
+          </g>
+        </svg>
+
+        <!-- Bottom-Left Legend & Stats HUD -->
+        <div class="hud-legend">
+          <div class="legend-row">
+            <span class="legend-swatch swatch-vertical"></span>
+            <span id="ui-legend-vertical">Definitions (L1 → L13)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-swatch swatch-proven"></span>
+            <span id="ui-legend-proven">★ Theorem</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-swatch swatch-frontier"></span>
+            <span id="ui-legend-frontier">◈ Conjecture</span>
+          </div>
+          <div class="legend-stats" id="hud-stats"></div>
+        </div>
+
+        <!-- Bottom-Right Zoom Controls (1-Row Horizontal) -->
+        <div class="hud-zoom">
+          <button id="btn-zoom-out" title="Zoom Out">－</button>
+          <button id="btn-zoom-in" title="Zoom In">＋</button>
+        </div>
+
+        <!-- Mobile Quick-Preview Pill for Selected Node / Theorem / App (hidden on desktop) -->
+        <button class="mobile-only mobile-preview-pill hidden" id="mobile-preview-pill" type="button">
+          <span class="mobile-preview-badge" id="mobile-preview-badge"></span>
+          <span class="mobile-preview-title" id="mobile-preview-title"></span>
+          <span class="mobile-preview-cta" id="mobile-preview-cta">解説 ▴</span>
+        </button>
+      </main>
+
+      <!-- RIGHT INSPECTOR PANEL -->
+      <aside class="right-panel" id="inspector-panel">
+        <div class="mobile-only mobile-sheet-header" id="mobile-right-sheet-header">
+          <div class="mobile-sheet-grip" aria-hidden="true"></div>
+          <div class="mobile-sheet-header-row">
+            <span class="mobile-sheet-title" id="ui-mobile-inspector-title">解説・詳細</span>
+            <button class="mobile-sheet-close" id="btn-close-right-sheet" type="button">✕ 閉じる</button>
+          </div>
+        </div>
+        <div id="inspector-content" class="inspector-inner"></div>
+      </aside>
+    </div>
+
+    <!-- ==================== MOBILE BOTTOM NAVIGATION BAR (hidden on desktop) ==================== -->
+    <nav class="mobile-only mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button class="mobile-nav-btn active" data-mobile-view="map" id="mnav-btn-map" type="button">
+        <span class="mobile-nav-icon">◎</span>
+        <span id="ui-mnav-map">地図</span>
+      </button>
+      <button class="mobile-nav-btn" data-mobile-view="catalog" id="mnav-btn-catalog" type="button">
+        <span class="mobile-nav-icon">★</span>
+        <span id="ui-mnav-catalog">一覧・応用</span>
+      </button>
+      <button class="mobile-nav-btn" data-mobile-view="inspector" id="mnav-btn-inspector" type="button">
+        <span class="mobile-nav-icon">📐</span>
+        <span id="ui-mnav-inspector">解説</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Pure Atomic Mathematical Definitions (Layers 1–8) & Theorem Datasets -->
+  <script defer src="data-concepts.js"></script>
+  <script defer src="pure-concepts-01.js"></script>
+  <script defer src="pure-concepts-02.js"></script>
+  <script defer src="pure-concepts-03.js"></script>
+  <script defer src="pure-concepts-04.js"></script>
+  <script defer src="pure-concepts-05.js"></script>
+  <script defer src="pure-concepts-06.js"></script>
+  <script defer src="pure-concepts-07.js"></script>
+  <script defer src="pure-concepts-08.js"></script>
+  <script defer src="data-theorems.js"></script>
+  <script defer src="theorems-shard-01.js"></script>
+  <script defer src="theorems-shard-02.js"></script>
+  <script defer src="theorems-shard-03.js"></script>
+  <script defer src="theorems-shard-04.js"></script>
+  <script defer src="theorems-shard-05.js"></script>
+  <script defer src="theorems-shard-06.js"></script>
+  <script defer src="theorems-shard-07.js"></script>
+  <script defer src="theorems-shard-08.js"></script>
+  <script defer src="theorems-shard-09.js"></script>
+  <script defer src="theorems-shard-10.js"></script>
+  <script defer src="theorems-shard-11.js"></script>
+  <script defer src="theorems-shard-12.js"></script>
+  <script defer src="theorems-shard-13.js"></script>
+  <script defer src="theorems-shard-14.js"></script>
+  <script defer src="theorems-shard-15.js"></script>
+  <script defer src="theorems-shard-16.js"></script>
+  <script defer src="theorems-shard-17.js"></script>
+  <script defer src="theorems-shard-18.js"></script>
+  <script defer src="theorems-shard-19.js"></script>
+  <script defer src="theorems-shard-20.js"></script>
+
+  <!-- 16-Domain Physics, Science & Engineering Application Catalogs -->
+  <script defer src="apps-01-logic.js"></script>
+  <script defer src="apps-02-numbers.js"></script>
+  <script defer src="apps-03-structure.js"></script>
+  <script defer src="apps-04-space.js"></script>
+  <script defer src="apps-05-functions.js"></script>
+  <script defer src="apps-06-change.js"></script>
+  <script defer src="apps-07-chance.js"></script>
+  <script defer src="apps-08-computation.js"></script>
+  <script defer src="apps-ext-01.js"></script>
+  <script defer src="apps-ext-02.js"></script>
+  <script defer src="apps-ext-03.js"></script>
+  <script defer src="apps-ext-04.js"></script>
+  <script defer src="apps-ext-05.js"></script>
+  <script defer src="apps-ext-06.js"></script>
+  <script defer src="apps-ext-07.js"></script>
+  <script defer src="apps-ext-08.js"></script>
+  <script defer src="apps-thm-01.js"></script>
+  <script defer src="apps-thm-02.js"></script>
+
+  <!-- Multi-Context Historical Origins, Trivia & Interactive Visualizers -->
+  <script defer src="history-concepts-01.js"></script>
+  <script defer src="history-concepts-02.js"></script>
+  <script defer src="history-concepts-03.js"></script>
+  <script defer src="history-theorems-01.js"></script>
+  <script defer src="history-theorems-02.js"></script>
+  <script defer src="history-ext-01-logic.js"></script>
+  <script defer src="history-ext-02-numbers.js"></script>
+  <script defer src="history-ext-03-structure.js"></script>
+  <script defer src="history-ext-04-space.js"></script>
+  <script defer src="history-ext-05-functions.js"></script>
+  <script defer src="history-ext-06-change.js"></script>
+  <script defer src="history-ext-07-chance.js"></script>
+  <script defer src="history-ext-08-computation.js"></script>
+  <script defer src="history-ext-09-theorems.js"></script>
+  <script defer src="visualizers-01.js"></script>
+  <script defer src="visualizers-02.js"></script>
+  <script defer src="visualizers-03.js"></script>
+
+  <!-- Assembler & Interactive Engine -->
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
